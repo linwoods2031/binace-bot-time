@@ -1,0 +1,7 @@
+{
+    "admin": {
+        "password_hash": "4c28c9cda986d62b4685b769f2da3f7be006ff41780062f36d286ca0dcefe1f8",
+        "role": "admin",
+        "first_login": false
+    }
+}

@@ -9,14 +9,14 @@ import json
 # 配置
 DATA_DIR = "data"
 TRENDS_FILE = "results_trends.csv"
-OUTPUT_FILE = "strategy_comparison.csv"
+OUTPUT_FILE = "strategy_long_100_comparison.csv"
 
 # 参数网格
-TP_RATIOS = [0.05, 0.10] # 简化止盈参数，聚焦放量影响
-SL_RATIOS = [0.05, 0.10] # 简化止损参数
-ENTRY_THRESHOLDS = [0.30, 0.50, 1.00] # 测试 30%, 50%, 100% 涨幅阈值
-VOL_MULTIPLIERS = [0, 2.0, 3.0, 5.0] # 0代表不看成交量，2/3/5倍放量
-PULLBACK_CONFIRM = 0.0 # 暂时移除回调逻辑，单纯看放量指标的效果，控制变量
+TP_RATIOS = [0.10, 0.20, 0.50, 1.00] # 追多策略，止盈可以放大：10%, 20%, 50%, 100%
+SL_RATIOS = [0.05, 0.10, 0.20] # 止损：5%, 10%, 20%
+ENTRY_THRESHOLDS = [1.00] # 只测 100% 涨幅
+VOL_MULTIPLIERS = [0, 2.0, 3.0, 5.0] 
+DIRECTION = 'LONG' # 明确方向：做多
 
 def load_data(symbol):
     """加载单个币种的 CSV 数据"""
@@ -135,8 +135,12 @@ def run_backtest():
                     # 对该组合下的所有 TP/SL 组合进行结算
                     for tp_pct in TP_RATIOS:
                         for sl_pct in SL_RATIOS:
-                            target_sl_price = entry_price * (1 + sl_pct)
-                            target_tp_price = entry_price * (1 - tp_pct)
+                            if DIRECTION == 'LONG':
+                                target_sl_price = entry_price * (1 - sl_pct)
+                                target_tp_price = entry_price * (1 + tp_pct)
+                            else: # SHORT
+                                target_sl_price = entry_price * (1 + sl_pct)
+                                target_tp_price = entry_price * (1 - tp_pct)
                             
                             outcome = None
                             pnl = 0.0
@@ -145,8 +149,12 @@ def run_backtest():
                                 current_high = row['high']
                                 current_low = row['low']
                                 
-                                hit_sl = current_high >= target_sl_price
-                                hit_tp = current_low <= target_tp_price
+                                if DIRECTION == 'LONG':
+                                    hit_tp = current_high >= target_tp_price
+                                    hit_sl = current_low <= target_sl_price
+                                else: # SHORT
+                                    hit_sl = current_high >= target_sl_price
+                                    hit_tp = current_low <= target_tp_price
                                 
                                 if hit_sl:
                                     outcome = 'loss'
@@ -159,7 +167,10 @@ def run_backtest():
                             
                             if outcome is None:
                                 last_close = sim_data.iloc[-1]['close']
-                                pnl = (entry_price - last_close) / entry_price
+                                if DIRECTION == 'LONG':
+                                    pnl = (last_close - entry_price) / entry_price
+                                else:
+                                    pnl = (entry_price - last_close) / entry_price
                                 outcome = 'win' if pnl > 0 else 'loss'
                             
                             stats = results_stats[(entry_threshold, vol_mult, tp_pct, sl_pct)]

@@ -1,0 +1,27 @@
+{
+    "owner": "admin",
+    "strategy": {
+        "name": "trend_grid",
+        "params": {
+            "surge_threshold": 0.07,
+            "grid_levels": [0.382, 0.5, 0.618],
+            "grid_weights": [0.3, 0.3, 0.4],
+            "time_filter": {
+                "enabled": true,
+                "start": 4,
+                "end": 8
+            }
+        }
+    },
+    "risk_control": {
+        "leverage": 5,
+        "withdraw_ratio": 0.38,
+        "trigger_multiplier": 2.0,
+        "stop_loss_buffer": 0.01,
+        "take_profit_ratio": 1.5
+    },
+    "settings": {
+        "dry_run": false,
+        "is_sandbox": false
+    }
+}
